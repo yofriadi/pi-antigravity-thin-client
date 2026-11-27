@@ -3,6 +3,7 @@ import * as path from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { isRetryableAssistantError } from "@earendil-works/pi-ai";
 import type { AcpPromptStopReason } from "../acp/protocol.ts";
+import { ANTIGRAVITY_PROVIDER_ID } from "../catalog/model-discovery.ts";
 import { type BridgeConfig, resolveAgyConversationsDir } from "../config.ts";
 
 /**
@@ -91,10 +92,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function openConversationDbReadOnly(
-	config: BridgeConfig,
-	sessionId: string,
-): DatabaseSync | undefined {
+function openConversationDbReadOnly(config: BridgeConfig, sessionId: string): DatabaseSync | undefined {
 	if (!NATIVE_SESSION_ID.test(sessionId)) {
 		return undefined;
 	}
@@ -114,9 +112,7 @@ function openConversationDbReadOnly(
 		db = new DatabaseSync(dbPath, { readOnly: true });
 		db.exec("PRAGMA busy_timeout = 100");
 		const hasSteps =
-			db
-				.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'steps'")
-				.get() !== undefined;
+			db.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'steps'").get() !== undefined;
 		if (!hasSteps) {
 			db.close();
 			return undefined;
@@ -160,10 +156,7 @@ function parseQuotaReset(text: string, nowMs: number | undefined): ParsedQuotaRe
 		}
 	}
 
-	const rawDelay =
-		RESET_DELAY.exec(text)?.[1] ??
-		RETRY_DELAY.exec(text)?.[1] ??
-		RESETS_IN.exec(text)?.[1];
+	const rawDelay = RESET_DELAY.exec(text)?.[1] ?? RETRY_DELAY.exec(text)?.[1] ?? RESETS_IN.exec(text)?.[1];
 	if (rawDelay === undefined) {
 		return undefined;
 	}
@@ -267,20 +260,13 @@ function extractValidationRequired(text: string): { readonly validationUrl?: str
 			continue;
 		}
 		const errorObj = parsed.error;
-		if (
-			errorObj.code !== 403 ||
-			errorObj.status !== "PERMISSION_DENIED" ||
-			!Array.isArray(errorObj.details)
-		) {
+		if (errorObj.code !== 403 || errorObj.status !== "PERMISSION_DENIED" || !Array.isArray(errorObj.details)) {
 			continue;
 		}
 		for (const detail of errorObj.details) {
 			if (!isRecord(detail)) continue;
 			const detailType = detail["@type"];
-			if (
-				detailType !== undefined &&
-				detailType !== "type.googleapis.com/google.rpc.ErrorInfo"
-			) {
+			if (detailType !== undefined && detailType !== "type.googleapis.com/google.rpc.ErrorInfo") {
 				continue;
 			}
 			if (detail.reason !== "VALIDATION_REQUIRED") {
@@ -303,7 +289,7 @@ function isPiRetryableErrorText(errorMessage: string): boolean {
 		role: "assistant",
 		content: [],
 		api: "antigravity-acp",
-		provider: "antigravity",
+		provider: ANTIGRAVITY_PROVIDER_ID,
 		model: "antigravity",
 		usage: {
 			input: 0,
@@ -399,9 +385,7 @@ export function classifyAntigravityTurnOutcome(
 
 	if (apiError !== undefined) {
 		const httpStatus =
-			Number.isFinite(apiError.httpStatus) && apiError.httpStatus >= 100
-				? apiError.httpStatus
-				: 500;
+			Number.isFinite(apiError.httpStatus) && apiError.httpStatus >= 100 ? apiError.httpStatus : 500;
 		return {
 			kind: "api_error",
 			httpStatus,
@@ -476,9 +460,5 @@ export function inspectAntigravityTurnOutcome(
 		}
 	}
 
-	return classifyAntigravityTurnOutcome(
-		params.stopReason,
-		errorPayloadText,
-		params.nowMs ?? Date.now(),
-	);
+	return classifyAntigravityTurnOutcome(params.stopReason, errorPayloadText, params.nowMs ?? Date.now());
 }

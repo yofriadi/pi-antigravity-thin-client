@@ -8,11 +8,7 @@ import type {
 	ToolResultMessage,
 	UserMessage,
 } from "@earendil-works/pi-ai";
-import type {
-	ExtensionAPI,
-	ExtensionCommandContext,
-	ExtensionContext,
-} from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI, ExtensionCommandContext, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { AutocompleteItem } from "@earendil-works/pi-tui";
 import { buildAgySpawnSpec, probeAgyVersion, resolveAgyBinary } from "../acp/binary-resolver.ts";
 import { type AcpProcessManager, AcpRpcError } from "../acp/process-manager.ts";
@@ -22,10 +18,7 @@ import type {
 	AcpSessionSummary,
 	AcpToolCallContentItem,
 } from "../acp/protocol.ts";
-import {
-	ANTIGRAVITY_API_ID,
-	ANTIGRAVITY_PROVIDER_ID,
-} from "../catalog/model-discovery.ts";
+import { ANTIGRAVITY_API_ID, ANTIGRAVITY_PROVIDER_ID } from "../catalog/model-discovery.ts";
 import {
 	type AgyExecutionMode,
 	type BridgeConfig,
@@ -137,8 +130,7 @@ export class ToolActivationController {
 				const mcpBridgedTools = Array.from(
 					new Set([
 						...activePool.filter(
-							(name) =>
-								isPiMcpRelatedTool(name) || name === "codemode" || name === "tool_search",
+							(name) => isPiMcpRelatedTool(name) || name === "codemode" || name === "tool_search",
 						),
 						...registeredToolSearch,
 					]),
@@ -150,9 +142,7 @@ export class ToolActivationController {
 			}
 		} else {
 			// hybrid：激活镜像工具 + 当前活跃的非重叠扩展/动态工具（保留 tool_search 动态增量，排除临时注入项）
-			const userNonMirrorCurrent = nonMirrorCurrent.filter(
-				(name) => !this.temporarilyInjectedTools.has(name),
-			);
+			const userNonMirrorCurrent = nonMirrorCurrent.filter((name) => !this.temporarilyInjectedTools.has(name));
 			const sourceForHybrid =
 				this.lastAppliedMode === "hybrid" && hasAnyMirror ? userNonMirrorCurrent : activePool;
 			const extraTools = sourceForHybrid.filter((name) => !OVERLAPPING_PI_BASE_TOOLS.has(name));
@@ -173,9 +163,7 @@ export class ToolActivationController {
 
 		const mirrorSet = new Set<string>(AGY_MIRROR_TOOL_NAMES);
 		const hasAnyMirror = current.some((t) => mirrorSet.has(t));
-		const nonMirrorCurrent = current.filter(
-			(t) => !mirrorSet.has(t) && !this.temporarilyInjectedTools.has(t),
-		);
+		const nonMirrorCurrent = current.filter((t) => !mirrorSet.has(t) && !this.temporarilyInjectedTools.has(t));
 		this.temporarilyInjectedTools.clear();
 
 		if (this.savedUserActiveTools) {
@@ -184,9 +172,7 @@ export class ToolActivationController {
 			this.savedUserActiveTools = undefined;
 			this.pi.setActiveTools(restored);
 		} else if (hasAnyMirror) {
-			this.pi.setActiveTools(
-				nonMirrorCurrent.length > 0 ? nonMirrorCurrent : ["read", "bash", "edit", "write"],
-			);
+			this.pi.setActiveTools(nonMirrorCurrent.length > 0 ? nonMirrorCurrent : ["read", "bash", "edit", "write"]);
 		}
 	}
 }
@@ -205,19 +191,18 @@ export const THIN_CLIENT_FIXED_MODE =
 
 const SUBCOMMANDS: AutocompleteItem[] = [
 	{ value: "status", label: "status", description: "Antigravity CLI, subscription tier, execution mode and session" },
-	{ value: "agent-mode", label: "agent-mode", description: "Switch agy's own execution mode (default | accept-edits | plan | auto)" },
+	{
+		value: "agent-mode",
+		label: "agent-mode",
+		description: "Switch agy's own execution mode (default | accept-edits | plan | auto)",
+	},
 	{ value: "refresh", label: "refresh", description: "Reload the models and thinking levels of this account" },
 	{ value: "sessions", label: "sessions", description: "Browse local agy sessions and import one into Pi" },
 	{ value: "login", label: "login", description: "Sign in with the official agy CLI" },
 	{ value: "logout", label: "logout", description: "Sign out of the agy account" },
 ];
 
-const VALID_EXECUTION_MODES: readonly AgyExecutionMode[] = [
-	"default",
-	"accept-edits",
-	"plan",
-	"auto",
-];
+const VALID_EXECUTION_MODES: readonly AgyExecutionMode[] = ["default", "accept-edits", "plan", "auto"];
 
 const MIN_RECOMMENDED_AGY_VERSION: readonly [number, number, number] = [1, 5, 1];
 
@@ -234,11 +219,7 @@ function isAgyVersionOlderThan(
 	if (!version) return false;
 	const match = /(\d+)\.(\d+)\.(\d+)/.exec(version);
 	if (!match) return false;
-	const parsed: readonly [number, number, number] = [
-		Number(match[1]),
-		Number(match[2]),
-		Number(match[3]),
-	];
+	const parsed: readonly [number, number, number] = [Number(match[1]), Number(match[2]), Number(match[3])];
 	for (let i = 0; i < 3; i++) {
 		if (parsed[i] !== minimum[i]) {
 			return parsed[i] < minimum[i];
@@ -262,10 +243,22 @@ function buildCompletions(prefix: string): AutocompleteItem[] | null {
 
 	if (sub === "agent-mode" && parts.length === 2) {
 		return [
-			{ value: "agent-mode default", label: "default", description: "Ask before edits and commands, as the permission rules say" },
-			{ value: "agent-mode accept-edits", label: "accept-edits", description: "Approve file edits in the workspace automatically" },
+			{
+				value: "agent-mode default",
+				label: "default",
+				description: "Ask before edits and commands, as the permission rules say",
+			},
+			{
+				value: "agent-mode accept-edits",
+				label: "accept-edits",
+				description: "Approve file edits in the workspace automatically",
+			},
 			{ value: "agent-mode plan", label: "plan", description: "Plan first, then act" },
-			{ value: "agent-mode auto", label: "auto", description: "Let Antigravity auto-approve safe actions when supported" },
+			{
+				value: "agent-mode auto",
+				label: "auto",
+				description: "Let Antigravity auto-approve safe actions when supported",
+			},
 		].filter((i) => i.value.startsWith(`agent-mode ${arg1}`));
 	}
 
@@ -339,10 +332,7 @@ export function registerAntigravityCommands(deps: CommandDependencies): void {
 	});
 }
 
-async function handleStatusSubcommand(
-	ctx: ExtensionCommandContext,
-	coordinator: TurnCoordinator,
-): Promise<void> {
+async function handleStatusSubcommand(ctx: ExtensionCommandContext, coordinator: TurnCoordinator): Promise<void> {
 	const cfg = coordinator.config;
 	const telemetry = coordinator.getTelemetrySnapshot();
 	const bin = resolveAgyBinary({ configuredBin: cfg.agyBin, geminiDir: cfg.geminiDir });
@@ -350,9 +340,7 @@ async function handleStatusSubcommand(
 
 	const lines = [
 		`Antigravity CLI: ${bin ? `${bin.binPath}${ver ? ` (v${ver})` : ""}` : "not found"}`,
-		...(isAgyVersionOlderThan(ver)
-			? ["Note: agy 1.5.1 or newer is recommended for full model access."]
-			: []),
+		...(isAgyVersionOlderThan(ver) ? ["Note: agy 1.5.1 or newer is recommended for full model access."] : []),
 		`Subscription: ${telemetry.tier ? `${telemetry.tier.name}` : "known after the first connection"}`,
 		"Thin client: Antigravity's own tools; Pi MCP, skills and AGENTS.md are never passed on",
 		`agy execution mode: ${cfg.agyExecutionMode}`,
@@ -383,15 +371,12 @@ async function handleAgentModeSubcommand(
 			ctx.ui.notify("Usage: /agy agent-mode <default | accept-edits | plan | auto>", "warning");
 			return;
 		}
-		const picked = await ctx.ui.select(
-			`agy execution mode (current: ${coordinator.config.agyExecutionMode})`,
-			[
-				"default — ask before edits and commands, as the permission settings say",
-				"accept-edits — approve file edits in the workspace automatically",
-				"plan — write a plan first, then act",
-				"auto — let Antigravity auto-approve safe actions when supported",
-			],
-		);
+		const picked = await ctx.ui.select(`agy execution mode (current: ${coordinator.config.agyExecutionMode})`, [
+			"default — ask before edits and commands, as the permission settings say",
+			"accept-edits — approve file edits in the workspace automatically",
+			"plan — write a plan first, then act",
+			"auto — let Antigravity auto-approve safe actions when supported",
+		]);
 		if (!picked) return;
 		chosen = parseExecutionMode(picked.split(" ")[0]);
 		if (!chosen) return;
@@ -430,12 +415,7 @@ async function handleLoginSubcommand(
 		);
 		if (!confirmed) return;
 
-		const loginSpec = buildAgySpawnSpec(bin, [
-			"acp",
-			"--login",
-			"--gemini-dir",
-			coordinator.config.geminiDir,
-		]);
+		const loginSpec = buildAgySpawnSpec(bin, ["acp", "--login", "--gemini-dir", coordinator.config.geminiDir]);
 
 		const exitStatus = await ctx.ui.custom<number | null>((tui, _theme, _kb, done) => {
 			tui.stop();
@@ -466,7 +446,10 @@ async function handleLoginSubcommand(
 				);
 			}
 		} else {
-			ctx.ui.notify("The sign-in did not complete. You can also run `agy acp --login` in a separate terminal and then `/agy refresh`.", "warning");
+			ctx.ui.notify(
+				"The sign-in did not complete. You can also run `agy acp --login` in a separate terminal and then `/agy refresh`.",
+				"warning",
+			);
 		}
 		return;
 	}
@@ -495,10 +478,7 @@ async function handleLogoutSubcommand(
 		await coordinator.dispose();
 		ctx.ui.notify("Signed out of Antigravity.", "info");
 	} catch (error) {
-		ctx.ui.notify(
-			`Sign-out failed: ${error instanceof Error ? error.message : String(error)}`,
-			"error",
-		);
+		ctx.ui.notify(`Sign-out failed: ${error instanceof Error ? error.message : String(error)}`, "error");
 	}
 }
 
@@ -547,11 +527,7 @@ async function handleSessionsImportSubcommand(
 	let listRes: AcpSessionListResult;
 	try {
 		conn = await processManager.acquire(coordinator.config);
-		listRes = await conn.request<AcpSessionListResult>(
-			"session/list",
-			{ cwd: ctx.cwd },
-			{ timeoutMs: 15_000 },
-		);
+		listRes = await conn.request<AcpSessionListResult>("session/list", { cwd: ctx.cwd }, { timeoutMs: 15_000 });
 	} catch (error) {
 		ctx.ui.notify(
 			`Failed to list Antigravity sessions: ${error instanceof Error ? error.message : String(error)}`,
@@ -621,8 +597,7 @@ async function handleSessionsImportSubcommand(
 			content: currentAssistantBlocks,
 			api: ANTIGRAVITY_API_ID,
 			provider: ANTIGRAVITY_PROVIDER_ID,
-			model:
-				ctx.model?.provider === ANTIGRAVITY_PROVIDER_ID ? ctx.model.id : "gemini-4-neon",
+			model: ctx.model?.provider === ANTIGRAVITY_PROVIDER_ID ? ctx.model.id : "gemini-4-neon",
 			responseId: target.sessionId,
 			usage: createZeroUsage(),
 			stopReason,
@@ -636,10 +611,7 @@ async function handleSessionsImportSubcommand(
 				role: "toolResult",
 				toolCallId: callId,
 				toolName: tr?.toolName ?? "agy_tool",
-				content:
-					tr && tr.content.length > 0
-						? tr.content
-						: [{ type: "text", text: "(completed)" }],
+				content: tr && tr.content.length > 0 ? tr.content : [{ type: "text", text: "(completed)" }],
 				isError: tr?.isError ?? false,
 				timestamp: Date.now(),
 			});
@@ -750,10 +722,7 @@ async function handleSessionsImportSubcommand(
 	}
 
 	let droppedTrailingUsers = 0;
-	while (
-		replayedMessages.length > 0 &&
-		replayedMessages[replayedMessages.length - 1].role === "user"
-	) {
+	while (replayedMessages.length > 0 && replayedMessages[replayedMessages.length - 1].role === "user") {
 		replayedMessages.pop();
 		droppedTrailingUsers++;
 	}
@@ -797,7 +766,7 @@ async function handleSessionsImportSubcommand(
 			withSession: async (replacedCtx) => {
 				const modelHint =
 					replacedCtx.model?.provider !== ANTIGRAVITY_PROVIDER_ID
-						? " The current model is not an Antigravity model; select an `antigravity/…` model with `/model` to continue this conversation."
+						? ` The current model is not an Antigravity model; select an \`${ANTIGRAVITY_PROVIDER_ID}/…\` model with \`/model\` to continue this conversation.`
 						: "";
 				const skippedNote =
 					droppedTrailingUsers > 0

@@ -1,19 +1,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import type { ThinkingLevel, ThinkingLevelMap } from "@earendil-works/pi-ai";
-import {
-	type BuiltinProvider,
-	getBuiltinModels,
-	getBuiltinProviders,
-} from "@earendil-works/pi-ai/providers/all";
+import { type BuiltinProvider, getBuiltinModels, getBuiltinProviders } from "@earendil-works/pi-ai/providers/all";
 import type { ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
 export type ChatModelConfig = Extract<ProviderModelConfig, { reasoning: boolean }>;
-import {
-	type AcpClientConnection,
-	type AcpProcessManager,
-	AcpRpcError,
-} from "../acp/process-manager.ts";
+
+import { type AcpClientConnection, type AcpProcessManager, AcpRpcError } from "../acp/process-manager.ts";
 import {
 	type AcpAvailableModel,
 	type AcpConfigOption,
@@ -30,7 +23,7 @@ import {
 	resolveModelCachePath,
 } from "../config.ts";
 
-export const ANTIGRAVITY_PROVIDER_ID = "antigravity";
+export const ANTIGRAVITY_PROVIDER_ID = process.env.PI_AGY_PROVIDER_ID?.trim() || "antigravity-acp";
 export const ANTIGRAVITY_API_ID = "antigravity-acp";
 export const ANTIGRAVITY_BASE_URL = "acp://antigravity-cli";
 
@@ -55,14 +48,7 @@ function extractValidEfforts(values: readonly string[] | undefined): EffortSuffi
 	return EFFORT_ORDER.filter((effort) => found.has(effort));
 }
 
-const EFFORT_ORDER: readonly EffortSuffix[] = [
-	"minimal",
-	"low",
-	"medium",
-	"high",
-	"xhigh",
-	"max",
-];
+const EFFORT_ORDER: readonly EffortSuffix[] = ["minimal", "low", "medium", "high", "xhigh", "max"];
 
 const ZERO_MODEL_COST: ChatModelConfig["cost"] = {
 	input: 0,
@@ -91,9 +77,7 @@ function cloneModelCost(cost: ChatModelConfig["cost"]): ChatModelConfig["cost"] 
 		output: cost.output,
 		cacheRead: cost.cacheRead,
 		cacheWrite: cost.cacheWrite,
-		...(cost.tiers && cost.tiers.length > 0
-			? { tiers: cost.tiers.map((tier) => ({ ...tier })) }
-			: {}),
+		...(cost.tiers && cost.tiers.length > 0 ? { tiers: cost.tiers.map((tier) => ({ ...tier })) } : {}),
 	};
 }
 
@@ -187,10 +171,7 @@ function buildPricingLookupCandidates(modelId: string, displayName?: string): st
  * 从 Pi 内置模型目录动态解析 Antigravity 模型对应的官方参考定价（美元/百万 Token，含缓存读写与阶梯价）。
  * 订阅制账号在 Pi 状态栏中会自动附加 `(sub)` 标记，并支持 `/model`、`/usage` 与缓存浪费统计展示。
  */
-export function resolveBuiltinModelCost(
-	modelId: string,
-	displayName?: string,
-): ChatModelConfig["cost"] {
+export function resolveBuiltinModelCost(modelId: string, displayName?: string): ChatModelConfig["cost"] {
 	const index = getBuiltinCostIndex();
 	for (const key of buildPricingLookupCandidates(modelId, displayName)) {
 		const matched = index.get(key);
@@ -252,11 +233,7 @@ export function inferModelSpecs(modelId: string): {
 			supportsImage: true,
 		};
 	}
-	if (
-		lower.includes("gemini-4-") ||
-		lower.includes("gemini-3") ||
-		lower.includes("orchestrator")
-	) {
+	if (lower.includes("gemini-4-") || lower.includes("gemini-3") || lower.includes("orchestrator")) {
 		return {
 			contextWindow: observed ?? 1_048_576,
 			maxTokens: 65_536,
@@ -284,9 +261,7 @@ export function buildThinkingLevelMap(supportedEfforts: readonly string[]): Thin
 	return map;
 }
 
-function splitEffortSuffix(
-	modelId: string,
-): { baseId: string; effort: EffortSuffix } | undefined {
+function splitEffortSuffix(modelId: string): { baseId: string; effort: EffortSuffix } | undefined {
 	for (const suffix of EFFORT_SUFFIXES) {
 		const token = `-${suffix}`;
 		if (modelId.endsWith(token) && modelId.length > token.length) {
@@ -303,11 +278,7 @@ function stripTrailingEffortDisplayLabel(displayName: string): string {
 	return displayName.replace(/\s*\((Minimal|Low|Medium|High|XHigh|Extra|Max)\)\s*$/i, "").trim();
 }
 
-function makeChatModelConfig(
-	id: string,
-	name: string,
-	efforts: EffortSuffix[],
-): ChatModelConfig {
+function makeChatModelConfig(id: string, name: string, efforts: EffortSuffix[]): ChatModelConfig {
 	const specs = inferModelSpecs(id);
 	const hasReasoning = efforts.length > 0;
 	return {
@@ -340,19 +311,14 @@ export function aggregateAcpModels(
 	const modelConfigOpt = findConfigOption(configOptions, "model");
 	const modelChoices = flattenConfigOptionChoices(modelConfigOpt);
 	const configIds = new Set<string>(modelChoices.map((choice) => choice.value));
-	const configDisplayNames = new Map<string, string>(
-		modelChoices.map((choice) => [choice.value, choice.name]),
-	);
+	const configDisplayNames = new Map<string, string>(modelChoices.map((choice) => [choice.value, choice.name]));
 	const currentThoughtOpt = findConfigOption(configOptions, "thought_level");
 	const currentThoughtEfforts = extractValidEfforts(
 		flattenConfigOptionChoices(currentThoughtOpt).map((choice) => choice.value),
 	);
 
 	// 统计去掉档位后缀后的候选家族变体
-	const groupedByBase = new Map<
-		string,
-		Array<{ raw: AcpAvailableModel; effort: EffortSuffix }>
-	>();
+	const groupedByBase = new Map<string, Array<{ raw: AcpAvailableModel; effort: EffortSuffix }>>();
 	for (const item of availableModels) {
 		const split = splitEffortSuffix(item.modelId);
 		if (!split) continue;
@@ -472,10 +438,7 @@ export function readCachedCatalog(env: NodeJS.ProcessEnv = process.env): Discove
 }
 
 /** 将最新探测到的模型快照持久化至缓存目录 */
-export function writeCachedCatalog(
-	snapshot: DiscoveredCatalogSnapshot,
-	env: NodeJS.ProcessEnv = process.env,
-): void {
+export function writeCachedCatalog(snapshot: DiscoveredCatalogSnapshot, env: NodeJS.ProcessEnv = process.env): void {
 	try {
 		const cachePath = resolveModelCachePath(env);
 		fs.mkdirSync(path.dirname(cachePath), { recursive: true });
@@ -645,9 +608,7 @@ export async function probeLiveAntigravityCatalog(
 	signalOrOptions?: AbortSignal | ProbeCatalogOptions,
 ): Promise<DiscoveredCatalogSnapshot> {
 	const opts: ProbeCatalogOptions =
-		signalOrOptions && "aborted" in signalOrOptions
-			? { signal: signalOrOptions }
-			: (signalOrOptions ?? {});
+		signalOrOptions && "aborted" in signalOrOptions ? { signal: signalOrOptions } : (signalOrOptions ?? {});
 
 	if (opts.signal?.aborted) {
 		throw opts.signal.reason ?? new Error("Model discovery cancelled");
@@ -655,11 +616,7 @@ export async function probeLiveAntigravityCatalog(
 
 	const cacheKey = resolveModelCachePath(opts.env);
 	let state = liveProbeStateByCachePath.get(cacheKey);
-	if (
-		!opts.force &&
-		state?.lastSnapshot &&
-		Date.now() - state.lastAt < CATALOG_FRESH_TTL_MS
-	) {
+	if (!opts.force && state?.lastSnapshot && Date.now() - state.lastAt < CATALOG_FRESH_TTL_MS) {
 		return state.lastSnapshot;
 	}
 
@@ -737,9 +694,7 @@ export function resolveSessionModelSelection(
 	const modelOpt = findConfigOption(configOptions, "model");
 	const configValues = new Set(flattenConfigOptionChoices(modelOpt).map((c) => c.value));
 	const thoughtOpt = findConfigOption(configOptions, "thought_level");
-	const currentThoughtEfforts = extractValidEfforts(
-		flattenConfigOptionChoices(thoughtOpt).map((c) => c.value),
-	);
+	const currentThoughtEfforts = extractValidEfforts(flattenConfigOptionChoices(thoughtOpt).map((c) => c.value));
 	const availableIds = new Set(availableModels.map((m) => m.modelId));
 
 	// 收集该模型可用的后缀变体
@@ -761,9 +716,7 @@ export function resolveSessionModelSelection(
 			return candidates[0];
 		}
 		// 按档位邻近度就近回退
-		const targetIdx = isEffortSuffix(requestedReasoning)
-			? EFFORT_ORDER.indexOf(requestedReasoning)
-			: -1;
+		const targetIdx = isEffortSuffix(requestedReasoning) ? EFFORT_ORDER.indexOf(requestedReasoning) : -1;
 		if (targetIdx !== -1) {
 			for (let i = targetIdx; i >= 0; i--) {
 				if (candidates.includes(EFFORT_ORDER[i])) return EFFORT_ORDER[i];
